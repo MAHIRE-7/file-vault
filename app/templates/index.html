@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ app_name }} — Cloud Document Storage</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body
+  data-max-upload-mb="{{ max_upload_size_mb }}"
+  data-allowed-accept="{{ allowed_extensions_accept }}"
+  data-presigned-minutes="{{ presigned_expiry_minutes }}"
+>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" hidden></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Main navigation">
+      <div class="sidebar-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">{{ app_name }}</span>
+          <span class="brand-subtitle">S3 + PostgreSQL</span>
+        </div>
+        <button id="closeSidebarBtn" class="icon-btn mobile-only" aria-label="Close navigation menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="14" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+          </svg>
+          <span>Dashboard</span>
+        </button>
+
+        <button class="nav-item" data-view="documents">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+          <span>All Documents</span>
+          <span id="sidebarDocBadge" class="nav-badge">0</span>
+        </button>
+
+        <button class="nav-item" data-view="upload">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span>Upload Files</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-card">
+          <div class="status-card-header">
+            <span>Service Status</span>
+            <button id="refreshHealthBtn" class="icon-btn small" title="Recheck connectivity" aria-label="Recheck connectivity">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"/>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+              </svg>
+            </button>
+          </div>
+          <div class="status-row">
+            <span class="status-label">PostgreSQL</span>
+            <span id="dbStatusPill" class="status-pill checking">Checking</span>
+          </div>
+          <div class="status-row">
+            <span class="status-label">Amazon S3</span>
+            <span id="s3StatusPill" class="status-pill checking">Checking</span>
+          </div>
+        </div>
+        <div class="sidebar-meta">
+          <span>Private bucket &bull; Pre-signed URLs</span>
+          <a href="/docs" target="_blank" rel="noopener noreferrer">API Docs &rarr;</a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-area">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="openSidebarBtn" class="icon-btn mobile-only" aria-label="Open navigation menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="3" y1="12" x2="21" y2="12"/>
+              <line x1="3" y1="6" x2="21" y2="6"/>
+              <line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+          </button>
+          <div>
+            <h1 id="pageTitle" class="page-title">Dashboard</h1>
+            <p id="pageSubtitle" class="page-subtitle">Manage your private documents stored in Amazon S3</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input
+              id="searchInput"
+              type="search"
+              placeholder="Search documents by filename..."
+              autocomplete="off"
+              aria-label="Search documents by filename"
+            />
+            <button id="clearSearchBtn" class="clear-search-btn" hidden aria-label="Clear search">&times;</button>
+          </div>
+
+          <button id="openUploadBtn" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            <span>Upload Document</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Body -->
+      <main class="content">
+        <!-- Connectivity Alert Banner -->
+        <div id="healthBanner" class="alert-banner warning" hidden role="alert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <span id="healthBannerText">Some backend services are not connected yet.</span>
+          <button id="dismissHealthBanner" class="icon-btn small" aria-label="Dismiss alert">&times;</button>
+        </div>
+
+        <!-- KPI Stats Section -->
+        <section id="statsSection" class="stats-grid" aria-label="Vault statistics">
+          <article class="stat-card">
+            <div class="stat-icon blue">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+              </svg>
+            </div>
+            <div class="stat-content">
+              <span class="stat-label">Total Documents</span>
+              <strong id="statTotalDocs" class="stat-value">0</strong>
+              <span class="stat-hint">Stored in vault</span>
+            </div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-icon purple">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <ellipse cx="12" cy="5" rx="9" ry="3"/>
+                <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+                <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+              </svg>
+            </div>
+            <div class="stat-content">
+              <span class="stat-label">Storage Used</span>
+              <strong id="statStorageUsed" class="stat-value">0 B</strong>
+              <span class="stat-hint">Private Amazon S3</span>
+            </div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-icon green">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+            </div>
+            <div class="stat-content">
+              <span class="stat-label">Recent Uploads</span>
+              <strong id="statRecentUploads" class="stat-value">0</strong>
+              <span class="stat-hint">Last 7 days</span>
+            </div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-icon amber">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+            </div>
+            <div class="stat-content">
+              <span class="stat-label">File Types Active</span>
+              <strong id="statActiveTypes" class="stat-value">0</strong>
+              <span class="stat-hint">Max {{ max_upload_size_mb }} MB / file</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- Drag & Drop Upload Section -->
+        <section id="uploadSection" class="card upload-panel" aria-label="Upload documents">
+          <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Drag and drop files here or click to browse">
+            <input
+              id="fileInput"
+              type="file"
+              accept="{{ allowed_extensions_accept }}"
+              multiple
+              hidden
+            />
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+            </div>
+            <h2 class="dropzone-title">Drag &amp; drop documents here, or <span class="link-accent">browse files</span></h2>
+            <p class="dropzone-hint">
+              Supported: {{ allowed_extensions_display }} &bull; Maximum size: {{ max_upload_size_mb }} MB per file
+            </p>
+          </div>
+
+          <!-- Active Upload Progress List -->
+          <div id="uploadQueue" class="upload-queue" hidden aria-live="polite"></div>
+        </section>
+
+        <!-- Recent Uploads Strip -->
+        <section id="recentSection" class="recent-section" hidden aria-label="Recent uploads">
+          <div class="section-header">
+            <h2>Recent Uploads</h2>
+            <button id="viewAllFromRecentBtn" class="text-btn">View all &rarr;</button>
+          </div>
+          <div id="recentGrid" class="recent-grid"></div>
+        </section>
+
+        <!-- Documents Table Card -->
+        <section id="documentsSection" class="card documents-card" aria-label="Documents list">
+          <div class="table-toolbar">
+            <div class="table-toolbar-left">
+              <h2>Documents</h2>
+              <span id="filteredCountBadge" class="count-pill">0 files</span>
+            </div>
+
+            <div class="table-toolbar-right">
+              <div class="filter-chips" role="tablist" aria-label="Filter by file type">
+                <button class="chip active" data-type="">All</button>
+                <button class="chip" data-type="pdf">PDF</button>
+                <button class="chip" data-type="png">PNG</button>
+                <button class="chip" data-type="jpg">JPG</button>
+                <button class="chip" data-type="docx">DOCX</button>
+                <button class="chip" data-type="txt">TXT</button>
+              </div>
+
+              <select id="sortSelect" class="sort-select" aria-label="Sort documents">
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="name">Name (A–Z)</option>
+                <option value="size">Largest first</option>
+              </select>
+
+              <button id="refreshDocsBtn" class="btn btn-secondary btn-icon-only" title="Refresh list" aria-label="Refresh document list">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="23 4 23 10 17 10"/>
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table id="documentsTable" class="documents-table">
+              <thead>
+                <tr>
+                  <th scope="col">Filename</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Size</th>
+                  <th scope="col">Uploaded</th>
+                  <th scope="col" class="col-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="documentsTbody">
+                <!-- Populated dynamically by static/js/app.js -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Empty State (no documents at all) -->
+          <div id="emptyState" class="empty-state" hidden>
+            <div class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+              </svg>
+            </div>
+            <h3>No documents uploaded yet</h3>
+            <p>Upload your first PDF, image, Word document, or text file to store it securely in Amazon S3.</p>
+            <button id="emptyUploadBtn" class="btn btn-primary">Upload your first document</button>
+          </div>
+
+          <!-- Filtered Empty State -->
+          <div id="noResultsState" class="empty-state" hidden>
+            <div class="empty-icon muted" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+            </div>
+            <h3>No matching documents</h3>
+            <p>Try adjusting your search query or file type filter.</p>
+            <button id="resetFiltersBtn" class="btn btn-secondary">Clear filters</button>
+          </div>
+
+          <!-- Loading Indicator -->
+          <div id="tableLoading" class="loading-state" hidden>
+            <div class="spinner" aria-hidden="true"></div>
+            <span>Loading documents...</span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Document Details Modal -->
+  <div id="detailsModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="detailsModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="detailsModalTitle">Document Details</h3>
+        <button class="icon-btn modal-close" data-close-modal="detailsModal" aria-label="Close modal">&times;</button>
+      </div>
+      <div id="detailsModalBody" class="modal-body">
+        <div class="detail-grid">
+          <div class="detail-item">
+            <span class="detail-label">Filename</span>
+            <span id="detailFilename" class="detail-value">—</span>
+          </div>
+          <div class="detail-row">
+            <div class="detail-item">
+              <span class="detail-label">Document ID</span>
+              <span id="detailId" class="detail-value mono">—</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">File Size</span>
+              <span id="detailSize" class="detail-value">—</span>
+            </div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-item">
+              <span class="detail-label">Content Type</span>
+              <span id="detailMime" class="detail-value mono">—</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Uploaded At</span>
+              <span id="detailUploaded" class="detail-value">—</span>
+            </div>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Private S3 Object Key</span>
+            <div class="key-copy-row">
+              <code id="detailS3Key" class="s3-key-box">—</code>
+              <button id="copyKeyBtn" class="btn btn-secondary btn-sm">Copy</button>
+            </div>
+          </div>
+          <p class="security-note">
+            Files remain strictly private in Amazon S3. Downloads generate a temporary pre-signed URL valid for {{ presigned_expiry_minutes }} minute{% if presigned_expiry_minutes != 1 %}s{% endif %}.
+          </p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="detailDeleteBtn" class="btn btn-danger-outline">Delete</button>
+        <div class="modal-footer-right">
+          <button class="btn btn-secondary" data-close-modal="detailsModal">Close</button>
+          <button id="detailDownloadBtn" class="btn btn-primary">Download</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="deleteModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="deleteModalTitle">Delete Document</h3>
+        <button class="icon-btn modal-close" data-close-modal="deleteModal" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-text">
+          Are you sure you want to permanently delete <strong id="deleteTargetName">this document</strong>?
+        </p>
+        <p class="confirm-subtext">
+          This removes the file from your private Amazon S3 bucket and deletes its metadata record from PostgreSQL. This action cannot be undone.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal="deleteModal">Cancel</button>
+        <button id="confirmDeleteBtn" class="btn btn-danger">Delete Permanently</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

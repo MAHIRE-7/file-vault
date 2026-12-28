@@ -1,0 +1,13 @@
+services:
+  document-vault:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: document-vault
+    # Reads AWS RDS DATABASE_URL, S3 bucket, AWS keys/region, and app settings from .env
+    # Note: PostgreSQL (AWS RDS) and file storage (Amazon S3) are external services.
+    env_file:
+      - .env
+    ports:
+      - "${APP_PORT:-8000}:${APP_PORT:-8000}"
+    restart: unless-stopped
