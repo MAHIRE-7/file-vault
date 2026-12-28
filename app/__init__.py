@@ -1,1 +1,1 @@
-"""Document Vault FastAPI application package."""
+"""Harry's Vault FastAPI application package."""

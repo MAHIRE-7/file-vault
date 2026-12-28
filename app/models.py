@@ -1,4 +1,4 @@
-"""SQLAlchemy ORM models for Document Vault."""
+"""SQLAlchemy ORM models for Harry's Vault."""
 
 from datetime import datetime
 

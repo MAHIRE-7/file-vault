@@ -1,4 +1,4 @@
-/* Document Vault — Frontend Controller (Vanilla JS) */
+/* Harry's Vault — Frontend Controller (Vanilla JS) */
 (() => {
   "use strict";
 

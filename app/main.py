@@ -1,4 +1,4 @@
-"""FastAPI application entry point for Document Vault."""
+"""FastAPI application entry point for Harry's Vault."""
 
 import logging
 from contextlib import asynccontextmanager
@@ -93,7 +93,7 @@ app.include_router(documents_router)
 
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)
 async def dashboard(request: Request) -> HTMLResponse:
-    """Serve the main Document Vault dashboard directly without authentication."""
+    """Serve the main Harry's Vault dashboard directly without authentication."""
     return templates.TemplateResponse(
         request=request,
         name="index.html",

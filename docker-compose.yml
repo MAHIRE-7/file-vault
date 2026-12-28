@@ -1,9 +1,9 @@
 services:
-  document-vault:
+  harrys-vault:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: document-vault
+    container_name: harrys-vault
     # Reads AWS RDS DATABASE_URL, S3 bucket, AWS keys/region, and app settings from .env
     # Note: PostgreSQL (AWS RDS) and file storage (Amazon S3) are external services.
     env_file:

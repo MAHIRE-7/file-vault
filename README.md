@@ -1,4 +1,4 @@
-# Document Vault — AWS S3 + PostgreSQL (RDS)
+# Harry's Vault — AWS S3 + PostgreSQL (RDS)
 
 A simple, modern cloud document storage web app built with **FastAPI**, **PostgreSQL (AWS RDS)**, **Amazon S3**, and vanilla **HTML/CSS/JavaScript**, packaged to run cleanly with **Docker** and **Docker Compose**.
 
@@ -8,10 +8,10 @@ A simple, modern cloud document storage web app built with **FastAPI**, **Postgr
 
 ## Project Overview
 
-Document Vault lets you upload, search, filter, inspect, download, and delete documents using:
+Harry's Vault lets you upload, search, filter, inspect, download, and delete documents using:
 
 - **FastAPI** for REST APIs and serving the web dashboard.
-- **AWS RDS (PostgreSQL)** via SQLAlchemy + Psycopg 3 for document metadata (`documents` table is created automatically on startup).
+- **AWS RDS (PostgreSQL)** via SQLAlchemy + Psycopg 3 for document metadata (database and `documents` table are created automatically on startup when the DB user has `CREATEDB`).
 - **Amazon S3** via Boto3 for private file storage (no public bucket/object ACLs, `AES256` server-side encryption, short-lived pre-signed download URLs).
 - **HTML / CSS / JavaScript** for a responsive dashboard with drag-and-drop uploads, real-time upload progress bars, live service health indicators, and toast notifications.
 
@@ -68,7 +68,7 @@ document-vault/
 
 - **Docker Engine** and **Docker Compose v2** (e.g. Docker Desktop on Windows/macOS, or Docker CE on Linux).
 - **AWS RDS PostgreSQL** instance:
-  - A database created (e.g. `document_vault`).
+  - DB user with `CREATEDB` privilege (the app creates the database automatically if missing; or pre-create it e.g. `document_vault`).
   - Security group allowing inbound TCP port `5432` from the host running Docker.
 - **Private Amazon S3 bucket**:
   - **Block all public access** enabled and **ACLs disabled**.
@@ -109,7 +109,7 @@ Attach this policy to the IAM user whose credentials you place in `.env` (replac
 
 ## Installation & Running via Docker
 
-`docker-compose.yml` starts **only the Document Vault app container**—it does **not** spin up a local database container, because PostgreSQL runs on **AWS RDS** and files are stored in **Amazon S3**.
+`docker-compose.yml` starts **only the Harry's Vault app container**—it does **not** spin up a local database container, because PostgreSQL runs on **AWS RDS** and files are stored in **Amazon S3**.
 
 ### 1. Clone / open the project folder
 
@@ -134,7 +134,7 @@ cp .env.example .env
 Edit `.env` with your **AWS RDS** and **Amazon S3** values:
 
 ```env
-APP_NAME=Document Vault
+APP_NAME=Harry's Vault
 APP_ENV=production
 APP_HOST=0.0.0.0
 APP_PORT=8000
@@ -188,14 +188,14 @@ When configured correctly, `/api/health` returns HTTP `200` with:
 | Stop container | `docker compose down` |
 | Rebuild after code changes | `docker compose up --build -d` |
 | Restart after editing `.env` | `docker compose up -d --force-recreate` |
-| View live logs | `docker compose logs -f document-vault` |
-| Check container health | `docker inspect --format='{{.State.Health.Status}}' document-vault` |
+| View live logs | `docker compose logs -f harrys-vault` |
+| Check container health | `docker inspect --format='{{.State.Health.Status}}' harrys-vault` |
 
 ### Alternative: Build & Run with `docker` directly
 
 ```bash
-docker build -t document-vault .
-docker run -d --name document-vault --env-file .env -p 8000:8000 --restart unless-stopped document-vault
+docker build -t harrys-vault .
+docker run -d --name harrys-vault --env-file .env -p 8000:8000 --restart unless-stopped harrys-vault
 ```
 
 ---
@@ -226,7 +226,7 @@ Copy-Item .env.example .env
 
 ### Database Table (`documents`)
 
-Created automatically when the container starts:
+Both the database (if missing and the user has `CREATEDB`) and the `documents` table are created automatically when the container starts:
 
 | Column | Type | Description |
 | --- | --- | --- |
